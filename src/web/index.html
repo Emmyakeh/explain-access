@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Explain Access - Authorization Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f2f5;
+      color: #333;
+      padding: 20px;
+    }
+
+    .dark-mode {
+      background-color: #1e1e1e;
+      color: #cfd8dc;
+    }
+
+    h1 { color: #007acc; }
+
+    label { display: block; margin-top: 10px; }
+    select, input { padding: 5px; margin-top: 5px; width: 200px; }
+
+    button {
+      padding: 10px 20px;
+      margin-top: 15px;
+      background-color: #007acc;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    button:hover { background-color: #005ea3; }
+
+    #traceOutput, #metricsOutput, #output {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #fff;
+      border-radius: 5px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      font-family: monospace;
+      white-space: pre-line;
+    }
+
+    .allowed { color: green; font-weight: bold; }
+    .denied { color: red; font-weight: bold; }
+    .policy-name { color: #d35400; font-weight: bold; }
+
+    #loading {
+      display: none;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Explain Access - Authorization Demo</h1>
+
+  <label for="role">User Role:</label>
+  <select id="role">
+    <option value="student">Student</option>
+    <option value="instructor">Instructor</option>
+    <option value="admin">Admin</option>
+  </select>
+
+  <label for="resource">Resource Type:</label>
+  <select id="resource">
+    <option value="dashboard">Dashboard</option>
+    <option value="grades">Grades</option>
+    <option value="assignment">Assignment</option>
+  </select>
+
+  <label for="action">Action:</label>
+  <select id="action">
+    <option value="view">View</option>
+  </select>
+
+  <div id="assignmentOwnerDiv" style="display:none;">
+    <label for="ownerId">Assignment Owner ID:</label>
+    <input type="text" id="ownerId" placeholder="e.g., u1">
+  </div>
+
+  <label>
+    <input type="checkbox" id="traceMode" checked> Enable Trace Mode
+  </label>
+
+  <button id="evaluateBtn">Evaluate Authorization</button>
+  <button id="downloadLogBtn">Download Log</button>
+  <button id="toggleDark">Toggle Dark Mode</button>
+
+  <div id="loading">Processing<span id="dots">...</span></div>
+
+  <div id="traceOutput"></div>
+  <div id="metricsOutput"></div>
+  <div id="output"></div>
+
+  <script>
+    const policies = [
+      { name: "DenyStudentsGrades", role: "student", resourceType: "grades", action: "view", effect: "deny", priority: 100 },
+      { name: "InstructorGradesView", role: "instructor", resourceType: "grades", action: "view", effect: "allow", priority: 50 },
+      { name: "AdminDashboardAccess", role: "admin", resourceType: "dashboard", action: "view", effect: "allow", priority: 10 },
+      { name: "StudentOwnAssignmentView", role: "student", resourceType: "assignment", action: "view", effect: "allow", priority: 20,
+        condition: ({userId, resourceOwnerId}) => userId === resourceOwnerId
+      }
+    ];
+
+    const users = {
+      student: { id: "u1", roles: ["student"] },
+      instructor: { id: "u2", roles: ["instructor"] },
+      admin: { id: "u3", roles: ["admin"] }
+    };
+
+    const logs = []; // Store all decisions
+
+    const roleSelect = document.getElementById("role");
+    const resourceSelect = document.getElementById("resource");
+    const ownerDiv = document.getElementById("assignmentOwnerDiv");
+    const ownerInput = document.getElementById("ownerId");
+    const traceCheckbox = document.getElementById("traceMode");
+    const traceOutputDiv = document.getElementById("traceOutput");
+    const metricsOutput = document.getElementById("metricsOutput");
+    const outputDiv = document.getElementById("output");
+    const loadingDiv = document.getElementById("loading");
+    const dotsSpan = document.getElementById("dots");
+
+    resourceSelect.addEventListener("change", () => {
+      ownerDiv.style.display = resourceSelect.value === "assignment" ? "block" : "none";
+    });
+
+    document.getElementById("toggleDark").addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+    });
+
+    function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+    async function loadingAnimation(duration = 1000) {
+      loadingDiv.style.display = "block";
+      let count = 0;
+      const interval = setInterval(() => {
+        dotsSpan.textContent = '.'.repeat(count % 4);
+        count++;
+      }, 300);
+      await sleep(duration);
+      clearInterval(interval);
+      loadingDiv.style.display = "none";
+    }
+
+    function authorize(user, resource, action, traceEnabled) {
+      const startTime = performance.now();
+      const explanation = [];
+      const totalPolicies = policies.length;
+
+      if(traceEnabled) explanation.push("Starting authorization process...");
+
+      const roleMatched = policies.filter(p => user.roles.includes(p.role));
+      if(traceEnabled) explanation.push(`Step 1: Role filtering → ${roleMatched.length} policies matched`);
+
+      const resourceMatched = roleMatched.filter(p => p.resourceType === resource.type);
+      if(traceEnabled) explanation.push(`Step 2: Resource filtering → ${resourceMatched.length} policies matched`);
+
+      const actionMatched = resourceMatched.filter(p => p.action === action);
+      if(traceEnabled) explanation.push(`Step 3: Action filtering → ${actionMatched.length} policies matched`);
+
+      const conditionPassed = actionMatched.filter(p => !p.condition || p.condition({userId: user.id, resourceOwnerId: resource.ownerId}));
+      if(traceEnabled) explanation.push(`Step 4: Condition evaluation → ${conditionPassed.length} policies passed`);
+
+      let selectedPolicy = null;
+      if(conditionPassed.length > 0) {
+        conditionPassed.sort((a,b)=>b.priority - a.priority);
+        selectedPolicy = conditionPassed[0];
+        if(traceEnabled) explanation.push(`Step 5: Priority resolution → Selected ${selectedPolicy.name} (priority ${selectedPolicy.priority}, effect ${selectedPolicy.effect})`);
+      }
+
+      const allowed = selectedPolicy ? selectedPolicy.effect === "allow" : false;
+      explanation.push(`Final Decision: ${allowed ? "ALLOW" : "DENY"}${selectedPolicy ? ` (based on ${selectedPolicy.name})` : ''}`);
+
+      const endTime = performance.now();
+      const metrics = {
+        totalPolicies,
+        matchedRole: roleMatched.length,
+        matchedResource: resourceMatched.length,
+        matchedAction: actionMatched.length,
+        conditionPassed: conditionPassed.length,
+        evaluationTimeMs: Number((endTime - startTime).toFixed(2))
+      };
+
+      let simpleExplanation = allowed
+        ? `Access allowed because the user is a ${user.roles[0]} and the policy permits ${action} on ${resource.type}.`
+        : `Access denied because the user is a ${user.roles[0]} trying to ${action} ${resource.type}.`;
+
+      return { allowed, explanation, metrics, simpleExplanation };
+    }
+
+    document.getElementById("evaluateBtn").addEventListener("click", async () => {
+      const role = roleSelect.value;
+      const resourceType = resourceSelect.value;
+      const action = "view";
+      const traceEnabled = traceCheckbox.checked;
+      const user = users[role];
+      const resource = { id: "r1", type: resourceType };
+      if(resourceType === "assignment") resource.ownerId = ownerInput.value;
+
+      await loadingAnimation(1000);
+      const decision = authorize(user, resource, action, traceEnabled);
+
+      logs.push({ user: role, resource: resourceType, action, decision, timestamp: new Date().toISOString() });
+
+      traceOutputDiv.innerHTML = decision.explanation.map(line => {
+        if(line.includes("DENY") || line.includes("deny")) return `<span class="denied">${line}</span>`;
+        if(line.includes("ALLOW") || line.includes("allow")) return `<span class="allowed">${line}</span>`;
+        if(line.startsWith("Step 5") || line.startsWith("Final Decision")) return `<span class="policy-name">${line}</span>`;
+        return line;
+      }).join("<br>");
+
+      metricsOutput.innerHTML = `<strong>Metrics:</strong><br>
+Total Policies: ${decision.metrics.totalPolicies}<br>
+Role Matched: ${decision.metrics.matchedRole}<br>
+Resource Matched: ${decision.metrics.matchedResource}<br>
+Action Matched: ${decision.metrics.matchedAction}<br>
+Condition Passed: ${decision.metrics.conditionPassed}<br>
+Evaluation Time (ms): ${decision.metrics.evaluationTimeMs}`;
+
+      outputDiv.innerHTML = `<strong>Decision Summary:</strong> ${decision.simpleExplanation}`;
+    });
+
+    // Download log
+    document.getElementById("downloadLogBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(logs, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `authorization-log-${new Date().toISOString().replace(/[:.]/g,'-')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+  </script>
+</body>
+</html>

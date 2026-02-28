@@ -1,0 +1,150 @@
+[
+  {
+    "scenario": "Student tries to view dashboard",
+    "timestamp": "2026-02-14T01:50:47.995Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "User roles: student",
+        "Requested action: view",
+        "Target resource type: dashboard",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "- Resource mismatch: policy applies to 'grades', requested 'dashboard'",
+        "Policy 'DenyStudentsGrades' did not match",
+        "Evaluating policy 'InstructorGradesView'",
+        "- Role mismatch: required 'instructor', user has [student]",
+        "- Resource mismatch: policy applies to 'grades', requested 'dashboard'",
+        "Policy 'InstructorGradesView' did not match",
+        "Evaluating policy 'StudentOwnAssignmentView'",
+        "- Resource mismatch: policy applies to 'assignment', requested 'dashboard'",
+        "- Condition failed",
+        "Policy 'StudentOwnAssignmentView' did not match",
+        "Evaluating policy 'AdminDashboardAccess'",
+        "- Role mismatch: required 'admin', user has [student]",
+        "Policy 'AdminDashboardAccess' did not match",
+        "No matching policy found. Access denied."
+      ]
+    }
+  },
+  {
+    "scenario": "Admin views dashboard",
+    "timestamp": "2026-02-14T01:50:48.000Z",
+    "decision": {
+      "allowed": true,
+      "explanation": [
+        "User roles: admin",
+        "Requested action: view",
+        "Target resource type: dashboard",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "- Role mismatch: required 'student', user has [admin]",
+        "- Resource mismatch: policy applies to 'grades', requested 'dashboard'",
+        "Policy 'DenyStudentsGrades' did not match",
+        "Evaluating policy 'InstructorGradesView'",
+        "- Role mismatch: required 'instructor', user has [admin]",
+        "- Resource mismatch: policy applies to 'grades', requested 'dashboard'",
+        "Policy 'InstructorGradesView' did not match",
+        "Evaluating policy 'StudentOwnAssignmentView'",
+        "- Role mismatch: required 'student', user has [admin]",
+        "- Resource mismatch: policy applies to 'assignment', requested 'dashboard'",
+        "- Condition failed",
+        "Policy 'StudentOwnAssignmentView' did not match",
+        "Evaluating policy 'AdminDashboardAccess'",
+        "Policy 'AdminDashboardAccess' matched with effect 'allow' (priority 10)"
+      ]
+    }
+  },
+  {
+    "scenario": "Instructor views grades",
+    "timestamp": "2026-02-14T01:50:48.002Z",
+    "decision": {
+      "allowed": true,
+      "explanation": [
+        "User roles: instructor",
+        "Requested action: view",
+        "Target resource type: grades",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "- Role mismatch: required 'student', user has [instructor]",
+        "Policy 'DenyStudentsGrades' did not match",
+        "Evaluating policy 'InstructorGradesView'",
+        "Policy 'InstructorGradesView' matched with effect 'allow' (priority 50)"
+      ]
+    }
+  },
+  {
+    "scenario": "Student tries to view grades",
+    "timestamp": "2026-02-14T01:50:48.004Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "User roles: student",
+        "Requested action: view",
+        "Target resource type: grades",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "Policy 'DenyStudentsGrades' matched with effect 'deny' (priority 100)"
+      ]
+    }
+  },
+  {
+    "scenario": "Multi-role user views grades",
+    "timestamp": "2026-02-14T01:50:48.006Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "User roles: student, instructor",
+        "Requested action: view",
+        "Target resource type: grades",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "Policy 'DenyStudentsGrades' matched with effect 'deny' (priority 100)"
+      ]
+    }
+  },
+  {
+    "scenario": "Student views own assignment",
+    "timestamp": "2026-02-14T01:50:48.009Z",
+    "decision": {
+      "allowed": true,
+      "explanation": [
+        "User roles: student",
+        "Requested action: view",
+        "Target resource type: assignment",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "- Resource mismatch: policy applies to 'grades', requested 'assignment'",
+        "Policy 'DenyStudentsGrades' did not match",
+        "Evaluating policy 'InstructorGradesView'",
+        "- Role mismatch: required 'instructor', user has [student]",
+        "- Resource mismatch: policy applies to 'grades', requested 'assignment'",
+        "Policy 'InstructorGradesView' did not match",
+        "Evaluating policy 'StudentOwnAssignmentView'",
+        "- Condition passed",
+        "Policy 'StudentOwnAssignmentView' matched with effect 'allow' (priority 20)"
+      ]
+    }
+  },
+  {
+    "scenario": "Student tries to view another student's assignment",
+    "timestamp": "2026-02-14T01:50:48.013Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "User roles: student",
+        "Requested action: view",
+        "Target resource type: assignment",
+        "Evaluating policy 'DenyStudentsGrades'",
+        "- Resource mismatch: policy applies to 'grades', requested 'assignment'",
+        "Policy 'DenyStudentsGrades' did not match",
+        "Evaluating policy 'InstructorGradesView'",
+        "- Role mismatch: required 'instructor', user has [student]",
+        "- Resource mismatch: policy applies to 'grades', requested 'assignment'",
+        "Policy 'InstructorGradesView' did not match",
+        "Evaluating policy 'StudentOwnAssignmentView'",
+        "- Condition failed",
+        "Policy 'StudentOwnAssignmentView' did not match",
+        "Evaluating policy 'AdminDashboardAccess'",
+        "- Role mismatch: required 'admin', user has [student]",
+        "- Resource mismatch: policy applies to 'dashboard', requested 'assignment'",
+        "Policy 'AdminDashboardAccess' did not match",
+        "No matching policy found. Access denied."
+      ]
+    }
+  }
+]

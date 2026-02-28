@@ -1,0 +1,25 @@
+[
+  {
+    "scenario": "Interactive Scenario",
+    "timestamp": "2026-02-21T20:29:22.571Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "Starting authorization process...",
+        "Step 1: Role filtering → 2 policies matched",
+        "Step 2: Resource filtering → 0 policies matched",
+        "Step 3: Action filtering → 0 policies matched",
+        "Step 4: Condition evaluation → 0 policies passed",
+        "No applicable policies found → DENY by default"
+      ],
+      "metrics": {
+        "totalPolicies": 4,
+        "matchedRole": 2,
+        "matchedResource": 0,
+        "matchedAction": 0,
+        "conditionPassed": 0,
+        "evaluationTimeMs": 0.03
+      }
+    }
+  }
+]

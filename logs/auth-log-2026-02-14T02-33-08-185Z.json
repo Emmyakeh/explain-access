@@ -1,0 +1,26 @@
+[
+  {
+    "scenario": "Interactive Scenario",
+    "timestamp": "2026-02-14T02:33:33.326Z",
+    "decision": {
+      "allowed": false,
+      "explanation": [
+        "Starting authorization process...",
+        "Step 1: Role filtering → 2 policies matched",
+        "Step 2: Resource filtering → 1 policies matched",
+        "Step 3: Action filtering → 1 policies matched",
+        "Step 4: Condition evaluation → 1 policies passed",
+        "Step 5: Priority resolution → Selected DenyStudentsGrades (priority 100, effect deny)",
+        "Final Decision: DENY (based on DenyStudentsGrades)"
+      ],
+      "metrics": {
+        "totalPolicies": 4,
+        "matchedRole": 2,
+        "matchedResource": 1,
+        "matchedAction": 1,
+        "conditionPassed": 1,
+        "evaluationTimeMs": 0.084
+      }
+    }
+  }
+]
